@@ -6,6 +6,7 @@ import { PageModule } from './page/page.module';
 import { MenuModule } from './menu/menu.module';
 import { CategoryModule } from './category/category.module';
 import { ProductModule } from './product/product.module';
+import { ZeusModule } from './zeus/zeus.module';
 import { AdModule } from './ad/ad.module';
 import { HistoryModule } from './history/history.module';
 import { ScheduleModule } from './schedule/schedule.module';
@@ -24,6 +25,7 @@ import { HealthController } from './health.controller';
     MenuModule,
     CategoryModule,
     ProductModule,
+    ZeusModule,
     AdModule,
     HistoryModule,
     ScheduleModule,

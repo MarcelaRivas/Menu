@@ -1,10 +1,10 @@
 'use client';
 
-
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { requireRestaurantId } from '@/lib/session';
+import { syncAdSedes } from '@/lib/ads';
 import { AdminLayout } from '@/components/admin-layout';
 import { AdEditor, type AdSavePayload } from '@/components/ad-editor';
 
@@ -13,20 +13,22 @@ export default function NewAdPage() {
 
   async function save(payload: AdSavePayload) {
     const restaurantId = await requireRestaurantId();
-    await api.post('/ads', { restaurantId, ...payload });
+    const { sedeIds, ...data } = payload;
+    const created = await api.post<{ id: number }>('/ads', { restaurantId, ...data });
+    try {
+      await syncAdSedes(created.id, [], sedeIds, data.config.showAfterSeconds ?? 0, false);
+    } catch (e) {
+      toast.error('El anuncio se creó, pero no se pudo publicar en todas las sedes. Revíselo.');
+      router.push(`/admin/ads/${created.id}/editar`);
+      return;
+    }
     toast.success('Anuncio creado');
     router.push('/admin/ads');
   }
 
   return (
     <AdminLayout active="ads">
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1>Nuevo anuncio</h1>
-          <p className="mt-0.5 text-[13px] text-[#8D9590]">Crea el anuncio y luego publícalo en las sedes que quieras.</p>
-        </div>
-      </div>
-      <AdEditor initial={null} onSave={save} onCancel={() => router.push('/admin/ads')} />
+      <AdEditor initial={null} heading="Nuevo anuncio" crumb="Nuevo anuncio" onSave={save} onCancel={() => router.push('/admin/ads')} />
     </AdminLayout>
   );
 }

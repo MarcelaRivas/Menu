@@ -285,6 +285,7 @@ model ProductPrice {
   id        Int  @id @default(autoincrement())
   productId Int  @map("product_id")
   name      String  @default("")
+  code      String?   @db.VarChar(30)
   value     Decimal @db.Decimal(10, 2)
   sortOrder Int     @default(0) @map("sort_order")
 

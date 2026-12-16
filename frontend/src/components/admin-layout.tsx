@@ -27,12 +27,12 @@ export function AdminLayout({ children, active }: Props) {
   if (!checked) return null;
 
   return (
-    <div className="flex min-h-screen bg-[#FAFAF8]">
+    <div className="flex min-h-screen bg-[#F4F2EC]">
       <Sidebar active={active} open={menuOpen} onClose={() => setMenuOpen(false)} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar active={active} onMenu={() => setMenuOpen(true)} />
         <main className="flex-1 overflow-auto px-4 py-6 sm:px-8 sm:py-8" role="main" id="main-content">
-          <div className="mx-auto w-full max-w-[1080px]">{children}</div>
+          <div className="mx-auto w-full max-w-[1240px]">{children}</div>
         </main>
       </div>
       <Toaster position="bottom-right" richColors closeButton />

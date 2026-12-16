@@ -193,7 +193,7 @@ export function DesignEditor({ design, onChange }: Props) {
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label="Ver imagen de fondo"
-                      className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0B2E25] text-white opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
+                      className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0B2D45] text-white opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
                     >
                       <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                         <path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z" stroke="currentColor" strokeWidth="1.3" />
@@ -205,7 +205,7 @@ export function DesignEditor({ design, onChange }: Props) {
                       onClick={() => fileRef.current?.click()}
                       disabled={uploading}
                       aria-label="Cambiar imagen de fondo"
-                      className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0B2E25] text-white opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
+                      className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0B2D45] text-white opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
                     >
                       <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                         <path d="M3 11.5V13h1.5L11 6.5 9.5 5 3 11.5zM10 4.5l1.5 1.5" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
@@ -252,7 +252,7 @@ export function DesignEditor({ design, onChange }: Props) {
                 aria-label="Brillo de la imagen de fondo"
                 value={brightness}
                 onChange={(e) => onChange({ backgroundBrightness: Number(e.target.value) })}
-                className="w-full accent-[#0B2E25]"
+                className="w-full accent-[#0B2D45]"
               />
             </div>
           </div>
@@ -290,7 +290,7 @@ export function DesignEditor({ design, onChange }: Props) {
                   aria-pressed={selected}
                   onClick={() => onChange({ buttonShape: s.key })}
                   className={`flex h-14 items-center justify-center rounded-[10px] border-2 bg-white transition-colors ${
-                    selected ? 'border-[#0B2E25] text-[#0B2E25]' : 'border-[#D9DDD7] text-[#8D9590] hover:border-[#B5BBB6]'
+                    selected ? 'border-[#0B2D45] text-[#0B2D45]' : 'border-[#D9DDD7] text-[#8D9590] hover:border-[#B5BBB6]'
                   }`}
                 >
                   <ShapeIcon shape={s.key} />
@@ -313,7 +313,7 @@ export function DesignEditor({ design, onChange }: Props) {
                   aria-pressed={selected}
                   onClick={() => onChange({ buttonSize: size })}
                   className={`h-10 w-12 rounded-[8px] border text-[13px] font-medium transition-colors ${
-                    selected ? 'border-[#0B2E25] text-[#0B2E25]' : 'border-[#D9DDD7] text-[#4F5752] hover:border-[#B5BBB6]'
+                    selected ? 'border-[#0B2D45] text-[#0B2D45]' : 'border-[#D9DDD7] text-[#4F5752] hover:border-[#B5BBB6]'
                   }`}
                 >
                   {size}
@@ -395,7 +395,7 @@ export function DesignEditor({ design, onChange }: Props) {
                   aria-label={opt.label}
                   onClick={() => onChange({ showIcons: opt.value })}
                   className={`flex h-10 w-12 items-center justify-center rounded-[8px] border transition-colors ${
-                    selected ? 'border-[#0B2E25] text-[#0B2E25]' : 'border-[#D9DDD7] text-[#8D9590] hover:border-[#B5BBB6]'
+                    selected ? 'border-[#0B2D45] text-[#0B2D45]' : 'border-[#D9DDD7] text-[#8D9590] hover:border-[#B5BBB6]'
                   }`}
                 >
                   {opt.icon}

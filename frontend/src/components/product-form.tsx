@@ -3,6 +3,7 @@
 
 import { toast } from 'sonner';
 import { useRef, useState } from 'react';
+import { Drawer, DiscardNotice, DRAWER_CLOSE_ICON } from './drawer';
 import { api } from '@/lib/api';
 import { mediaUrl, uploadImage } from '@/lib/media';
 import { Toggle } from './toggle';
@@ -40,7 +41,7 @@ interface Product {
   productType3: string | null;
   productType4: string | null;
   link: string | null;
-  prices: { name: string; value: number }[];
+  prices: { name: string; value: number; code: string | null }[];
   priceRanges: { fromQuantity: number; toQuantity: number | null; price: number }[];
   modifiers: {
     id: number;
@@ -65,7 +66,7 @@ const TABS: { key: Tab; label: string }[] = [
   { key: 'historial', label: 'Historial' },
 ];
 
-const SECTION_TITLE = 'block text-[13px] font-semibold text-[#17201C] mb-2.5';
+const SECTION_TITLE = 'block text-[13px] font-semibold text-[#0B2D45] mb-2.5';
 const COUNTER = 'mt-1.5 text-right text-[11px] tabular-nums text-[#8D9590]';
 const MAX_IMAGES = 3;
 
@@ -119,7 +120,7 @@ export function ProductForm({ product, categoryId, onSave, onCancel }: ProductFo
     productType3: product?.productType3 ?? '',
     productType4: product?.productType4 ?? '',
     link: product?.link ?? '',
-    prices: product?.prices?.length ? [...product.prices] : [{ name: '', value: 0 }],
+    prices: product?.prices?.length ? [...product.prices] : [{ name: '', value: 0, code: '' }],
     modifiers: toModifierDrafts(product?.modifiers),
   });
   const [images, setImages] = useState<ImageItem[]>(toImageItems(product?.productMedia));
@@ -128,6 +129,14 @@ export function ProductForm({ product, categoryId, onSave, onCancel }: ProductFo
   const [imageError, setImageError] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
   const pendingSlot = useRef<number | null>(null);
+
+  const initialSnap = useRef(JSON.stringify({ data, images, tags }));
+  const dirty = JSON.stringify({ data, images, tags }) !== initialSnap.current;
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  function requestClose() {
+    if (dirty) setConfirmDiscard(true);
+    else onCancel();
+  }
 
   const [tab, setTab] = useState<Tab>('basicos');
   const [saving, setSaving] = useState(false);
@@ -195,16 +204,16 @@ export function ProductForm({ product, categoryId, onSave, onCancel }: ProductFo
 
   // ---------- Precios ----------
   function addPrice() {
-    setData({ ...data, prices: [...data.prices, { name: '', value: 0 }] });
+    setData({ ...data, prices: [...data.prices, { name: '', value: 0, code: '' }] });
   }
 
   function removePrice(i: number) {
     const p = [...data.prices];
     p.splice(i, 1);
-    setData({ ...data, prices: p.length ? p : [{ name: '', value: 0 }] });
+    setData({ ...data, prices: p.length ? p : [{ name: '', value: 0, code: '' }] });
   }
 
-  function updatePrice(i: number, patch: Partial<{ name: string; value: number }>) {
+  function updatePrice(i: number, patch: Partial<{ name: string; value: number; code: string | null }>) {
     const prices = [...data.prices];
     prices[i] = { ...prices[i], ...patch };
     setData({ ...data, prices });
@@ -223,11 +232,10 @@ export function ProductForm({ product, categoryId, onSave, onCancel }: ProductFo
   }
 
   return (
-    <div className="modal-overlay">
-      <div className="flex max-h-[92vh] w-full max-w-[560px] flex-col overflow-hidden rounded-[14px] border border-[#E3E5DF] bg-white shadow-[0_20px_40px_rgba(23,32,28,0.12)]">
+    <Drawer width={600} labelledBy="product-drawer-title" onClose={requestClose}>
         {/* Encabezado */}
-        <div className="flex items-start justify-between gap-4 px-6 pb-4 pt-6">
-          <h2 className="font-serif-display truncate text-[26px] font-medium leading-tight text-[#17201C]">
+        <div className="flex items-start justify-between gap-4 border-b border-[#E4DFD3] px-6 pb-4 pt-5">
+          <h2 id="product-drawer-title" className="font-serif-display min-w-0 truncate text-[26px] font-medium leading-tight text-[#0B2D45]">
             {isNew ? 'Nuevo producto' : data.name || 'Producto'}
           </h2>
           <div className="flex flex-shrink-0 items-center gap-2">
@@ -242,38 +250,29 @@ export function ProductForm({ product, categoryId, onSave, onCancel }: ProductFo
                 aria-label="Visibilidad"
                 value={statusValue}
                 onChange={(e) => changeStatus(e.target.value)}
-                className="h-9 appearance-none rounded-[8px] border border-[#E3E5DF] bg-white pl-7 pr-8 text-[13px] text-[#17201C] transition-colors hover:border-[#CDD1C9] focus:outline-none"
+                className="h-9 appearance-none rounded-[8px] border border-[#E4DFD3] bg-white pl-7 pr-8 text-[13px] text-[#0B2D45] transition-colors hover:border-[#C9A85C] focus:outline-none"
               >
                 <option value="VISIBLE">Visible</option>
                 <option value="HIDDEN">Oculto</option>
                 <option value="SOLD_OUT">Agotado</option>
               </select>
-              <svg
-                aria-hidden="true"
-                width="10"
-                height="6"
-                viewBox="0 0 10 6"
-                fill="none"
-                className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#8D9590]"
-              >
+              <svg aria-hidden="true" width="10" height="6" viewBox="0 0 10 6" fill="none" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#8D9590]">
                 <path d="M1 1l4 4 4-4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </div>
             <button
               type="button"
-              onClick={onCancel}
+              onClick={requestClose}
               aria-label="Cerrar"
-              className="flex h-9 w-9 items-center justify-center rounded-[8px] text-[#6F7772] transition-colors hover:bg-[#F6F6F3] hover:text-[#17201C]"
+              className="flex h-9 w-9 items-center justify-center rounded-[8px] text-[#6F7772] transition-colors hover:bg-[#F4F2EC] hover:text-[#0B2D45]"
             >
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-                <path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-              </svg>
+              {DRAWER_CLOSE_ICON}
             </button>
           </div>
         </div>
 
         {/* Pestañas */}
-        <div role="tablist" className="flex gap-1 overflow-x-auto px-6 pb-6">
+        <div role="tablist" className="flex gap-5 overflow-x-auto overflow-y-hidden border-b border-[#E4DFD3] px-6" style={{ scrollbarWidth: 'none' }}>
           {TABS.map((t) => (
             <button
               key={t.key}
@@ -281,7 +280,9 @@ export function ProductForm({ product, categoryId, onSave, onCancel }: ProductFo
               role="tab"
               aria-selected={tab === t.key}
               onClick={() => setTab(t.key)}
-              className={`tab whitespace-nowrap ${tab === t.key ? 'active' : ''}`}
+              className={`-mb-px whitespace-nowrap border-b-2 py-3 text-[13px] font-medium transition-colors ${
+                tab === t.key ? 'border-[#C9A85C] text-[#0B2D45]' : 'border-transparent text-[#6F7772] hover:text-[#0B2D45]'
+              }`}
             >
               {t.label}
             </button>
@@ -289,7 +290,7 @@ export function ProductForm({ product, categoryId, onSave, onCancel }: ProductFo
         </div>
 
         {/* Contenido */}
-        <div className="flex-1 overflow-y-auto px-6">
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-6">
           {tab === 'modificadores' ? (
             <ProductModifiers value={data.modifiers} onChange={(modifiers) => setData({ ...data, modifiers })} />
           ) : tab === 'extras' ? (
@@ -327,7 +328,7 @@ export function ProductForm({ product, categoryId, onSave, onCancel }: ProductFo
                               target="_blank"
                               rel="noopener noreferrer"
                               aria-label="Ver imagen"
-                              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0B2E25] text-white opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
+                              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0B2D45] text-white opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
                             >
                               <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                                 <path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z" stroke="currentColor" strokeWidth="1.3" />
@@ -339,7 +340,7 @@ export function ProductForm({ product, categoryId, onSave, onCancel }: ProductFo
                               onClick={() => pickImage(i)}
                               disabled={busy}
                               aria-label="Cambiar imagen"
-                              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0B2E25] text-white opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
+                              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0B2D45] text-white opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
                             >
                               <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                                 <path d="M3 11.5V13h1.5L11 6.5 9.5 5 3 11.5zM10 4.5l1.5 1.5" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
@@ -369,7 +370,7 @@ export function ProductForm({ product, categoryId, onSave, onCancel }: ProductFo
                         disabled={!isNextSlot || uploadingSlot !== null}
                         aria-label={isNextSlot ? 'Agregar imagen' : 'Espacio para imagen'}
                         className={`flex aspect-square items-center justify-center rounded-[10px] border border-dashed bg-white transition-colors ${
-                          isNextSlot ? 'border-[#CDD1C9] text-[#8D9590] hover:bg-[#F6F6F3]' : 'border-[#E3E5DF] text-[#D5D9D3]'
+                          isNextSlot ? 'border-[#CDD1C9] text-[#8D9590] hover:bg-[#F4F2EC]' : 'border-[#E4DFD3] text-[#D5D9D3]'
                         } disabled:cursor-default`}
                       >
                         {busy ? (
@@ -432,7 +433,7 @@ export function ProductForm({ product, categoryId, onSave, onCancel }: ProductFo
                   <span className="text-[13px] font-semibold text-[#17201C]">Precios</span>
                 </div>
 
-                <div className="rounded-[10px] border border-[#E3E5DF] bg-white p-3">
+                <div className="rounded-[10px] border border-[#E4DFD3] bg-white p-3">
                   {data.prices.map((p, i) => (
                     <div key={i} className="mb-2 flex items-center gap-2">
                       <input
@@ -441,6 +442,15 @@ export function ProductForm({ product, categoryId, onSave, onCancel }: ProductFo
                         value={p.name}
                         onChange={(e) => updatePrice(i, { name: e.target.value })}
                         className="input flex-1"
+                      />
+                      <input
+                        placeholder="Código"
+                        maxLength={30}
+                        aria-label={`Código del precio ${i + 1}`}
+                        title="Código del producto en Zeus para actualizar este precio"
+                        value={p.code ?? ''}
+                        onChange={(e) => updatePrice(i, { code: e.target.value })}
+                        className="input w-[100px] flex-shrink-0"
                       />
                       <div className="relative w-[120px] flex-shrink-0">
                         <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[14px] text-[#6F7772]">$</span>
@@ -457,7 +467,7 @@ export function ProductForm({ product, categoryId, onSave, onCancel }: ProductFo
                         type="button"
                         onClick={() => removePrice(i)}
                         aria-label={`Quitar precio ${i + 1}`}
-                        className="flex h-9 w-7 flex-shrink-0 items-center justify-center rounded-[6px] text-[#8D9590] transition-colors hover:bg-[#F6F6F3] hover:text-[#17201C]"
+                        className="flex h-9 w-7 flex-shrink-0 items-center justify-center rounded-[6px] text-[#8D9590] transition-colors hover:bg-[#F4F2EC] hover:text-[#17201C]"
                       >
                         <svg width="4" height="14" viewBox="0 0 4 14" fill="currentColor" aria-hidden="true">
                           <circle cx="2" cy="2" r="1.5" />
@@ -471,7 +481,7 @@ export function ProductForm({ product, categoryId, onSave, onCancel }: ProductFo
                   <button
                     type="button"
                     onClick={addPrice}
-                    className="mt-1 flex w-full items-center justify-center gap-2 rounded-[8px] py-3 text-[13px] font-medium text-[#17201C] transition-colors hover:bg-[#F6F6F3]"
+                    className="mt-1 flex w-full items-center justify-center gap-2 rounded-[8px] py-3 text-[13px] font-medium text-[#17201C] transition-colors hover:bg-[#F4F2EC]"
                   >
                     Agregar más precios
                     <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
@@ -510,22 +520,25 @@ export function ProductForm({ product, categoryId, onSave, onCancel }: ProductFo
         </div>
 
         {/* Pie */}
-        <div className="border-t border-[#EFF0EC] px-6 pb-6 pt-4">
+        <div className="border-t border-[#E4DFD3] bg-white px-6 py-4">
+          {confirmDiscard && <DiscardNotice onKeep={() => setConfirmDiscard(false)} onDiscard={onCancel} />}
           {error && (
             <p role="alert" className="mb-3 rounded-[8px] border border-[#F4C7C3] bg-[#FDECEA] px-3 py-2 text-[13px] text-[#B42318]">
               {error}
             </p>
           )}
-          <button
-            type="button"
-            onClick={save}
-            disabled={saving || uploadingSlot !== null || !data.name}
-            className="btn btn-primary btn-lg w-full"
-          >
-            {saving ? 'Guardando…' : 'Guardar'}
-          </button>
+          <div className="flex items-center justify-between gap-3">
+            <span className={`text-[12px] text-[#B7791F] ${dirty ? '' : 'invisible'}`}>● Cambios sin guardar</span>
+            <button
+              type="button"
+              onClick={save}
+              disabled={saving || uploadingSlot !== null || !data.name}
+              className="btn btn-primary btn-lg min-w-[140px]"
+            >
+              {saving ? 'Guardando…' : 'Guardar'}
+            </button>
+          </div>
         </div>
-      </div>
-    </div>
+    </Drawer>
   );
 }

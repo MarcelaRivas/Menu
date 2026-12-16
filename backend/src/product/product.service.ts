@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ProductDto } from './product.dto';
 
 /*
  * Los datos que llegan del frontend pueden traer campos de relación o de
@@ -7,9 +8,10 @@ import { PrismaService } from '../prisma/prisma.service';
  * API. Prisma rechaza esos campos dentro de createMany, así que se normalizan
  * aquí a solo las columnas que se escriben.
  */
-function cleanPrices(prices: { name?: string; value: number | string; sortOrder?: number }[]) {
+function cleanPrices(prices: { name?: string; code?: string | null; value: number | string; sortOrder?: number }[]) {
   return prices.map((p) => ({
     name: p.name ?? '',
+    code: (p.code ?? '').toString().trim().slice(0, 30) || null,
     value: Number(p.value) || 0,
     sortOrder: p.sortOrder ?? 0,
   }));
@@ -77,34 +79,7 @@ export class ProductService {
     });
   }
 
-  async create(data: {
-    categoryId: number;
-    code?: string | null;
-    name: string;
-    description?: string;
-    type?: string;
-    visibility?: string;
-    hidePrices?: boolean;
-    recommended?: boolean;
-    isNew?: boolean;
-    soldOut?: boolean;
-    preparationTime?: number | null;
-    timePerUnit?: boolean;
-    productType1?: string | null;
-    productType2?: string | null;
-    productType3?: string | null;
-    productType4?: string | null;
-    link?: string | null;
-    sortOrder?: number;
-    prices?: { name?: string; value: number; sortOrder?: number }[];
-    priceRanges?: { fromQuantity: number; toQuantity?: number | null; price: number }[];
-    modifiers?: {
-      name: string; type?: string; required?: boolean; min?: number; max?: number; sortOrder?: number;
-      options?: { name: string; price?: number; sortOrder?: number }[];
-    }[];
-    productMedia?: { mediaId: number; sortOrder?: number }[];
-    tagIds?: number[];
-  }, userId?: number) {
+  async create(data: ProductDto, userId?: number) {
     const created = await this.prisma.product.create({
       data: {
         categoryId: data.categoryId,
@@ -154,37 +129,7 @@ export class ProductService {
     return created;
   }
 
-  async update(
-    id: number,
-    data: {
-      name?: string;
-      description?: string;
-      type?: string;
-      visibility?: string;
-      hidePrices?: boolean;
-      recommended?: boolean;
-      isNew?: boolean;
-      soldOut?: boolean;
-      preparationTime?: number | null;
-      timePerUnit?: boolean;
-      productType1?: string | null;
-      productType2?: string | null;
-      productType3?: string | null;
-      productType4?: string | null;
-      link?: string | null;
-      sortOrder?: number;
-      prices?: { name?: string; value: number; sortOrder?: number }[];
-      priceRanges?: { fromQuantity: number; toQuantity?: number | null; price: number }[];
-      modifiers?: {
-        name: string; type?: string; required?: boolean; min?: number; max?: number; sortOrder?: number;
-        options?: { name: string; price?: number; sortOrder?: number }[];
-      }[];
-      productMedia?: { mediaId: number; sortOrder?: number }[];
-      tagIds?: number[];
-      categoryId?: number;
-    },
-    userId?: number,
-  ) {
+  async update(id: number, data: ProductDto, userId?: number) {
     const product = await this.prisma.product.findUnique({
       where: { id },
       include: { prices: true, modifiers: { include: { options: true } } },
@@ -214,51 +159,53 @@ export class ProductService {
       if (oldV !== newV) changes.push({ fieldName: 'modifiers', oldValue: oldV, newValue: newV });
     }
 
-    if (prices) {
-      await this.prisma.productPrice.deleteMany({ where: { productId: id } });
-    }
-    if (priceRanges) {
-      await this.prisma.priceRange.deleteMany({ where: { productId: id } });
-    }
-    if (modifiers) {
-      const existingMods = await this.prisma.modifier.findMany({ where: { productId: id } });
-      for (const mod of existingMods) {
-        await this.prisma.modifierOption.deleteMany({ where: { modifierId: mod.id } });
+    const updated = await this.prisma.$transaction(async (tx) => {
+      if (prices) {
+        await tx.productPrice.deleteMany({ where: { productId: id } });
       }
-      await this.prisma.modifier.deleteMany({ where: { productId: id } });
-    }
-    if (productMedia) {
-      await this.prisma.productMedia.deleteMany({ where: { productId: id } });
-    }
-    if (tagIds) {
-      await this.prisma.productTag.deleteMany({ where: { productId: id } });
-    }
+      if (priceRanges) {
+        await tx.priceRange.deleteMany({ where: { productId: id } });
+      }
+      if (modifiers) {
+        const existingMods = await tx.modifier.findMany({ where: { productId: id } });
+        for (const mod of existingMods) {
+          await tx.modifierOption.deleteMany({ where: { modifierId: mod.id } });
+        }
+        await tx.modifier.deleteMany({ where: { productId: id } });
+      }
+      if (productMedia) {
+        await tx.productMedia.deleteMany({ where: { productId: id } });
+      }
+      if (tagIds) {
+        await tx.productTag.deleteMany({ where: { productId: id } });
+      }
 
-    const updated = await this.prisma.product.update({
-      where: { id },
-      data: {
-        ...scalars,
-        type: scalars.type as any,
-        visibility: scalars.visibility as any,
-        prices: prices ? { createMany: { data: cleanPrices(prices) } } : undefined,
-        priceRanges: priceRanges ? { createMany: { data: cleanPriceRanges(priceRanges) } } : undefined,
-        modifiers: modifiers ? {
-          create: modifiers.map((m) => ({
-            name: m.name,
-            type: m.type as any,
-            required: m.required,
-            min: m.min,
-            max: m.max,
-            sortOrder: m.sortOrder,
-            options: m.options ? { createMany: { data: cleanOptions(m.options) } } : undefined,
-          })),
-        } : undefined,
-        productTags: tagIds ? { create: tagIds.map((tagId) => ({ tagId })) } : undefined,
-        productMedia: productMedia ? {
-          create: productMedia.map((pm) => ({ mediaId: pm.mediaId, sortOrder: pm.sortOrder ?? 0 })),
-        } : undefined,
-      },
-      include: { prices: true, priceRanges: true, modifiers: { include: { options: true } }, productMedia: { include: { media: true } }, productTags: { include: { tag: true } } },
+      return tx.product.update({
+        where: { id },
+        data: {
+          ...scalars,
+          type: scalars.type as any,
+          visibility: scalars.visibility as any,
+          prices: prices ? { createMany: { data: cleanPrices(prices) } } : undefined,
+          priceRanges: priceRanges ? { createMany: { data: cleanPriceRanges(priceRanges) } } : undefined,
+          modifiers: modifiers ? {
+            create: modifiers.map((m) => ({
+              name: m.name,
+              type: m.type as any,
+              required: m.required,
+              min: m.min,
+              max: m.max,
+              sortOrder: m.sortOrder,
+              options: m.options ? { createMany: { data: cleanOptions(m.options) } } : undefined,
+            })),
+          } : undefined,
+          productTags: tagIds ? { create: tagIds.map((tagId) => ({ tagId })) } : undefined,
+          productMedia: productMedia ? {
+            create: productMedia.map((pm) => ({ mediaId: pm.mediaId, sortOrder: pm.sortOrder ?? 0 })),
+          } : undefined,
+        },
+        include: { prices: true, priceRanges: true, modifiers: { include: { options: true } }, productMedia: { include: { media: true } }, productTags: { include: { tag: true } } },
+      });
     });
 
     if (changes.length > 0) {
@@ -338,7 +285,7 @@ export class ProductService {
         productType4: source.productType4,
         link: source.link,
         sortOrder: source.sortOrder,
-        prices: { createMany: { data: source.prices.map((p) => ({ name: p.name, value: p.value, sortOrder: p.sortOrder })) } },
+        prices: { createMany: { data: source.prices.map((p) => ({ name: p.name, code: p.code, value: p.value, sortOrder: p.sortOrder })) } },
         priceRanges: { createMany: { data: source.priceRanges.map((r) => ({ fromQuantity: r.fromQuantity, toQuantity: r.toQuantity, price: r.price })) } },
         modifiers: {
           create: source.modifiers.map((m) => ({
@@ -393,7 +340,7 @@ export class ProductService {
         productType4: source.productType4,
         link: source.link,
         sortOrder: source.sortOrder,
-        prices: { createMany: { data: source.prices.map((p) => ({ name: p.name, value: p.value, sortOrder: p.sortOrder })) } },
+        prices: { createMany: { data: source.prices.map((p) => ({ name: p.name, code: p.code, value: p.value, sortOrder: p.sortOrder })) } },
         priceRanges: { createMany: { data: source.priceRanges.map((r) => ({ fromQuantity: r.fromQuantity, toQuantity: r.toQuantity, price: r.price })) } },
         modifiers: {
           create: source.modifiers.map((m) => ({

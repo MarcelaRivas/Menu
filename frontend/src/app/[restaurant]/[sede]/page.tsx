@@ -46,7 +46,7 @@ function initials(name: string): string {
 /** Icono según el nombre de la carta (café, bebidas, vinos, desayunos; por defecto, campana). */
 function MenuIcon({ name }: { name: string }) {
   const n = name.toLowerCase();
-  const common = { width: 26, height: 26, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
+  const common = { width: 28, height: 28, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
   if (/vino/.test(n)) {
     return (
       <svg {...common}><path d="M8 3h8l-1 6a3 3 0 01-6 0L8 3zM12 12v8M9 21h6" /></svg>
@@ -102,7 +102,12 @@ export default async function SedePage({ params }: { params: Promise<{ restauran
     .map((m) => ({ key: `menu-${m.id}`, name: m.name, menuId: m.id }));
   const items = [...fromElements, ...extra];
 
-  const rowStyle: CSSProperties = {
+  // Botón "Ver carta": usa el diseño de la sede si el administrador lo personalizó; si no, azul marino.
+  const customFill = d?.buttonFillColor && HEX_RE.test(d.buttonFillColor) && d.buttonFillColor.toLowerCase() !== '#2563eb';
+  const buttonStyle: CSSProperties = {
+    backgroundColor: customFill ? d!.buttonFillColor : NAVY,
+    color: d?.buttonTextColor && HEX_RE.test(d.buttonTextColor) ? d.buttonTextColor : '#ffffff',
+    borderRadius: d?.buttonShape === 'pill' ? '9999px' : d?.buttonShape === 'square' ? '4px' : '8px',
     fontFamily: d?.font ?? 'Inter',
   };
 
@@ -169,32 +174,40 @@ export default async function SedePage({ params }: { params: Promise<{ restauran
       <PublicAdsModal ads={(page.ads ?? []) as PublicAd[]} />
 
       {/* Cartas */}
-      <main className="mx-auto w-full max-w-[600px] px-6 pb-16" aria-label="Cartas disponibles">
+      <main className="mx-auto w-full max-w-[1190px] px-6 pb-16" aria-label="Cartas disponibles">
         {items.length === 0 ? (
           <p className="py-12 text-center text-[15px] text-white/80">No hay cartas disponibles</p>
         ) : (
-          <ul className="space-y-3">
+          <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {items.map((it) => (
               <li key={it.key}>
                 <a
                   href={`/${restaurant}/${slug}/menu/${it.menuId}`}
-                  className="group flex items-center gap-4 rounded-full py-2.5 pl-2.5 pr-6 shadow-[0_10px_24px_rgba(0,0,0,0.25)] transition-transform hover:-translate-y-0.5"
-                  style={{ ...rowStyle, backgroundColor: CREAM }}
+                  className="group flex h-full flex-col rounded-[16px] p-5 transition-transform hover:-translate-y-0.5 sm:p-6"
+                  style={{ backgroundColor: CREAM, border: `1px solid ${GOLD}66`, boxShadow: '0 10px 28px rgba(0,0,0,0.28)' }}
                   aria-label={`Ver ${it.name}`}
                 >
+                  <div className="flex items-center gap-4">
+                    <span
+                      className="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-full border-2"
+                      style={{ backgroundColor: NAVY, borderColor: GOLD, color: GOLD }}
+                      aria-hidden="true"
+                    >
+                      <MenuIcon name={it.name} />
+                    </span>
+                    <span className="font-serif-display min-w-0 flex-1 break-words text-[28px] font-semibold leading-tight" style={{ color: NAVY }}>
+                      {it.name}
+                    </span>
+                  </div>
                   <span
-                    className="flex h-12 w-[88px] flex-shrink-0 items-center justify-center rounded-full"
-                    style={{ backgroundColor: GREEN, color: '#ffffff' }}
-                    aria-hidden="true"
+                    className="mt-5 inline-flex w-full items-center justify-center gap-2 px-6 py-3 text-[16px] font-semibold transition-opacity group-hover:opacity-90 sm:w-fit sm:justify-start"
+                    style={buttonStyle}
                   >
-                    <MenuIcon name={it.name} />
+                    Ver carta
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M5 12h14M13 6l6 6-6 6" />
+                    </svg>
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-[20px] font-semibold" style={{ color: NAVY }}>
-                    {it.name}
-                  </span>
-                  <svg width="12" height="12" viewBox="0 0 10 10" fill="none" aria-hidden="true" className="flex-shrink-0 text-[#17201C] transition-transform group-hover:translate-x-0.5">
-                    <path d="M3.5 1.5L7 5l-3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
                 </a>
               </li>
             ))}

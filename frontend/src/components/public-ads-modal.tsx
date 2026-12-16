@@ -36,9 +36,9 @@ function youtubeEmbed(url: string): string | null {
   return m ? `https://www.youtube.com/embed/${m[1]}` : null;
 }
 
-function AdContent({ ad }: { ad: PublicAd }) {
+export function AdContent({ ad }: { ad: PublicAd }) {
   const btn: React.CSSProperties = {
-    backgroundColor: validHex(ad.config.buttonColor, '#0B3B2E'),
+    backgroundColor: validHex(ad.config.buttonColor, '#0B2D45'),
     color: validHex(ad.config.buttonTextColor, '#ffffff'),
     fontFamily: ad.config.buttonFont ?? 'Inter',
     fontSize: `${ad.config.buttonFontSize ?? 16}px`,
@@ -151,7 +151,7 @@ export function PublicAdsModal({ ads }: { ads: PublicAd[] }) {
           {many && (
             <div className="flex justify-center gap-1.5 pb-3 pt-1" aria-hidden="true">
               {ads.map((a, i) => (
-                <span key={a.id} className={`h-1.5 w-1.5 rounded-full ${i === index ? 'bg-[#0B3B2E]' : 'bg-[#CDD1C9]'}`} />
+                <span key={a.id} className={`h-1.5 w-1.5 rounded-full ${i === index ? 'bg-[#0B2D45]' : 'bg-[#CDD1C9]'}`} />
               ))}
             </div>
           )}

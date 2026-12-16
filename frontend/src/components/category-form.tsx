@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { Toggle } from './toggle';
+import { Drawer, DiscardNotice, DRAWER_CLOSE_ICON } from './drawer';
 import { RichTextEditor } from './rich-text-editor';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000/api/v1';
@@ -33,7 +34,7 @@ interface CategoryFormProps {
   onCancel: () => void;
 }
 
-const SECTION_TITLE = 'block text-[13px] font-semibold text-[#17201C] mb-2.5';
+const SECTION_TITLE = 'block text-[13px] font-semibold text-[#0B2D45] mb-2.5';
 const COUNTER = 'mt-1.5 text-right text-[11px] tabular-nums text-[#8D9590]';
 
 const STYLES = [
@@ -68,12 +69,12 @@ function OptionCard({
     >
       <span
         className={`flex h-[84px] w-full items-center justify-center rounded-[10px] border-2 bg-white transition-colors ${
-          selected ? 'border-[#0B2E25]' : 'border-[#D9DDD7] hover:border-[#B5BBB6]'
+          selected ? 'border-[#C9A85C] bg-[#FBF7EC]' : 'border-[#E4DFD3] hover:border-[#C9A85C]/60'
         }`}
       >
         {children}
       </span>
-      <span className={`text-[12px] ${selected ? 'font-semibold text-[#17201C]' : 'text-[#8D9590]'}`}>{label}</span>
+      <span className={`text-[12px] ${selected ? 'font-semibold text-[#0B2D45]' : 'text-[#8D9590]'}`}>{label}</span>
     </button>
   );
 }
@@ -143,6 +144,8 @@ export function CategoryForm({ menuId, category, onSave, onCancel }: CategoryFor
     hideProductTitles: category?.hideProductTitles ?? false,
     descriptionEllipsis: category?.descriptionEllipsis ?? false,
   });
+  const [parentId, setParentId] = useState<number>(category?.parentId ?? 0);
+  const [others, setOthers] = useState<{ id: number; name: string; parentId: number | null; children?: unknown[] }[]>([]);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -160,6 +163,27 @@ export function CategoryForm({ menuId, category, onSave, onCancel }: CategoryFor
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const initialSnap = useRef(JSON.stringify({ data, parentId }));
+  const dirty = JSON.stringify({ data, parentId }) !== initialSnap.current;
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  function requestClose() {
+    if (dirty) setConfirmDiscard(true);
+    else onCancel();
+  }
+
+  // Categorías de la carta, para el selector de ubicación.
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .get<typeof others>(`/categories?menuId=${menuId}`)
+      .then((list) => { if (!cancelled) setOthers(list); })
+      .catch(() => { if (!cancelled) setOthers([]); });
+    return () => { cancelled = true; };
+  }, [menuId]);
+
+  const hasChildren = !isNew && others.some((c) => c.parentId === category?.id);
+  const parentOptions = others.filter((c) => !c.parentId && c.id !== category?.id);
 
   async function uploadImage(file: File) {
     setError('');
@@ -203,9 +227,9 @@ export function CategoryForm({ menuId, category, onSave, onCancel }: CategoryFor
     setSaving(true);
     try {
       if (isNew) {
-        await api.post('/categories', { menuId, parentId: category?.parentId ?? null, ...data });
+        await api.post('/categories', { menuId, ...data, parentId: parentId || null });
       } else {
-        await api.put(`/categories/${category!.id}`, data);
+        await api.put(`/categories/${category!.id}`, { ...data, parentId: parentId || null });
       }
       toast.success(isNew ? 'Categoría creada' : 'Categoría guardada');
       onSave();
@@ -219,27 +243,44 @@ export function CategoryForm({ menuId, category, onSave, onCancel }: CategoryFor
   const hasImage = !!data.imageMediaId && !!imageUrl;
 
   return (
-    <div className="modal-overlay">
-      <div className="flex max-h-[92vh] w-full max-w-[560px] flex-col overflow-hidden rounded-[14px] border border-[#E3E5DF] bg-white shadow-[0_20px_40px_rgba(23,32,28,0.12)]">
+    <Drawer width={560} labelledBy="category-drawer-title" onClose={requestClose}>
         {/* Encabezado */}
-        <div className="flex items-center justify-between gap-4 px-6 pb-4 pt-6">
-          <h2 className="font-serif-display truncate text-[26px] font-medium leading-tight text-[#17201C]">
+        <div className="flex items-center justify-between gap-4 border-b border-[#E4DFD3] px-6 pb-4 pt-5">
+          <h2 id="category-drawer-title" className="font-serif-display min-w-0 truncate text-[26px] font-medium leading-tight text-[#0B2D45]">
             {isNew ? 'Nueva categoría' : data.name || 'Categoría'}
           </h2>
-          <button
-            type="button"
-            onClick={onCancel}
-            aria-label="Cerrar"
-            className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[8px] text-[#6F7772] transition-colors hover:bg-[#F6F6F3] hover:text-[#17201C]"
-          >
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-              <path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-            </svg>
-          </button>
+          <div className="flex flex-shrink-0 items-center gap-2">
+            <div className="relative">
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute left-3 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full ${data.visibility === 'HIDDEN' ? 'bg-[#CDD1C9]' : 'bg-[#2F7D5B]'}`}
+              />
+              <select
+                aria-label="Visibilidad"
+                value={data.visibility === 'HIDDEN' ? 'HIDDEN' : 'VISIBLE'}
+                onChange={(e) => setData({ ...data, visibility: e.target.value })}
+                className="h-9 appearance-none rounded-[8px] border border-[#E4DFD3] bg-white pl-7 pr-8 text-[13px] text-[#0B2D45] transition-colors hover:border-[#C9A85C] focus:outline-none"
+              >
+                <option value="VISIBLE">Visible</option>
+                <option value="HIDDEN">Oculta</option>
+              </select>
+              <svg aria-hidden="true" width="10" height="6" viewBox="0 0 10 6" fill="none" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#8D9590]">
+                <path d="M1 1l4 4 4-4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </div>
+            <button
+              type="button"
+              onClick={requestClose}
+              aria-label="Cerrar"
+              className="flex h-9 w-9 items-center justify-center rounded-[8px] text-[#6F7772] transition-colors hover:bg-[#F4F2EC] hover:text-[#0B2D45]"
+            >
+              {DRAWER_CLOSE_ICON}
+            </button>
+          </div>
         </div>
 
         {/* Contenido */}
-        <div className="flex-1 space-y-7 overflow-y-auto px-6 pb-8">
+        <div className="min-h-0 flex-1 space-y-7 overflow-y-auto px-6 pb-8 pt-6">
           {/* Imagen */}
           <section>
             <span className={SECTION_TITLE}>Imagen</span>
@@ -262,7 +303,7 @@ export function CategoryForm({ menuId, category, onSave, onCancel }: CategoryFor
                   type="button"
                   onClick={() => fileRef.current?.click()}
                   disabled={uploading}
-                  className="flex h-full w-full flex-col items-center justify-center gap-1.5 border border-dashed border-[#CDD1C9] text-[#8D9590] transition-colors hover:bg-[#F6F6F3]"
+                  className="flex h-full w-full flex-col items-center justify-center gap-1.5 border border-dashed border-[#CDD1C9] text-[#8D9590] transition-colors hover:bg-[#F4F2EC]"
                 >
                   <svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true">
                     <path d="M11 3v16M3 11h16" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
@@ -278,7 +319,7 @@ export function CategoryForm({ menuId, category, onSave, onCancel }: CategoryFor
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="Ver imagen"
-                    className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0B2E25] text-white opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
+                    className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0B2D45] text-white opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
                   >
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                       <path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z" stroke="currentColor" strokeWidth="1.3" />
@@ -290,7 +331,7 @@ export function CategoryForm({ menuId, category, onSave, onCancel }: CategoryFor
                     onClick={() => fileRef.current?.click()}
                     disabled={uploading}
                     aria-label="Cambiar imagen"
-                    className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0B2E25] text-white opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
+                    className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0B2D45] text-white opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
                   >
                     <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                       <path d="M3 11.5V13h1.5L11 6.5 9.5 5 3 11.5zM10 4.5l1.5 1.5" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
@@ -324,6 +365,29 @@ export function CategoryForm({ menuId, category, onSave, onCancel }: CategoryFor
               required
             />
             <p className={COUNTER}>{data.name.length} / 40</p>
+          </section>
+
+          {/* Ubicación */}
+          <section>
+            <label htmlFor="cat-parent" className={SECTION_TITLE}>Ubicación</label>
+            <select
+              id="cat-parent"
+              value={parentId}
+              disabled={hasChildren}
+              onChange={(e) => setParentId(Number(e.target.value))}
+              className="input"
+            >
+              <option value={0}>Categoría principal</option>
+              {parentOptions.map((c) => (
+                <option key={c.id} value={c.id}>Subcategoría de “{c.name}”</option>
+              ))}
+              {parentId !== 0 && !parentOptions.some((c) => c.id === parentId) && (
+                <option value={parentId}>Subcategoría actual</option>
+              )}
+            </select>
+            <p className="mt-1.5 text-[12px] text-[#8D9590]">
+              {hasChildren ? 'Tiene subcategorías, por eso no puede anidarse.' : 'Elija si es una categoría principal o una subcategoría.'}
+            </p>
           </section>
 
           {/* Descripción */}
@@ -391,17 +455,20 @@ export function CategoryForm({ menuId, category, onSave, onCancel }: CategoryFor
         </div>
 
         {/* Pie */}
-        <div className="border-t border-[#EFF0EC] px-6 pb-6 pt-4">
+        <div className="border-t border-[#E4DFD3] bg-white px-6 py-4">
+          {confirmDiscard && <DiscardNotice onKeep={() => setConfirmDiscard(false)} onDiscard={onCancel} />}
           {error && (
             <p role="alert" className="mb-3 rounded-[8px] border border-[#F4C7C3] bg-[#FDECEA] px-3 py-2 text-[13px] text-[#B42318]">
               {error}
             </p>
           )}
-          <button type="button" onClick={save} disabled={saving || uploading || !data.name} className="btn btn-primary btn-lg w-full">
-            {saving ? 'Guardando…' : 'Guardar'}
-          </button>
+          <div className="flex items-center justify-between gap-3">
+            <span className={`text-[12px] text-[#B7791F] ${dirty ? '' : 'invisible'}`}>● Cambios sin guardar</span>
+            <button type="button" onClick={save} disabled={saving || uploading || !data.name} className="btn btn-primary btn-lg min-w-[140px]">
+              {saving ? 'Guardando…' : 'Guardar'}
+            </button>
+          </div>
         </div>
-      </div>
-    </div>
+    </Drawer>
   );
 }

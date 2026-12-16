@@ -121,7 +121,7 @@ export function MenuRowActions({ menu, onEdit, onChanged, onError }: Props) {
     const others = items.filter((i) => !(submenu === 'replace' && i.id === menu.id));
     if (others.length === 0) return <p className="px-6 py-2 text-[12px] text-[#8D9590]">{empty}</p>;
     return (
-      <div className="max-h-[200px] overflow-y-auto border-y border-[#EFF0EC] bg-[#FAFAF8] py-1">
+      <div className="max-h-[200px] overflow-y-auto border-y border-[#EFF0EC] bg-[#F4F2EC] py-1">
         {others.map((i) => (
           <button
             key={i.id}

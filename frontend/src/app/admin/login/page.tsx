@@ -35,10 +35,10 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#FAFAF8] px-6 py-12">
+    <div className="min-h-screen flex items-center justify-center bg-[#F4F2EC] px-6 py-12">
       <div className="w-full max-w-[360px]" role="region" aria-label="Inicio de sesión">
         <div className="text-center mb-10">
-          <div className="mx-auto mb-5 w-10 h-10 rounded-[10px] bg-[#06231C] flex items-center justify-center">
+          <div className="mx-auto mb-5 w-10 h-10 rounded-[10px] bg-[#0B2D45] flex items-center justify-center">
             <span className="font-serif-display text-[19px] leading-none text-white/90">M</span>
           </div>
           <h1 className="font-serif-display text-[34px] font-medium text-[#17201C] mb-1.5">MenuV2</h1>

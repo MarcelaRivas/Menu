@@ -30,10 +30,10 @@ interface Design extends DesignValues {
 }
 
 const SECTIONS = [
-  { id: 'datos', label: 'Datos de la sede' },
-  { id: 'diseno', label: 'Diseño' },
   { id: 'cartas', label: 'Cartas', existingOnly: true },
   { id: 'anuncios', label: 'Anuncios', existingOnly: true },
+  { id: 'datos', label: 'Datos de la sede' },
+  { id: 'diseno', label: 'Diseño' },
 ];
 
 export default function PageEditPage() {
@@ -46,6 +46,8 @@ export default function PageEditPage() {
   const [design, setDesign] = useState<Partial<Design>>({});
   const [restaurantSlug, setRestaurantSlug] = useState('');
   const [saving, setSaving] = useState(false);
+  // Por defecto se ven las cartas de la sede; datos, diseño y anuncios van en "Ajustes".
+  const [view, setView] = useState<'cartas' | 'ajustes'>('cartas');
 
   useEffect(() => {
     if (!isNew) {
@@ -82,41 +84,69 @@ export default function PageEditPage() {
     }
   }
 
+  const showSettings = isNew || view === 'ajustes';
   const publicHref = !isNew && restaurantSlug && page.slug ? `/${restaurantSlug}/${page.slug}` : null;
 
   return (
     <AdminLayout active="pages">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1>{isNew ? 'Nueva sede' : page.name || 'Editar sede'}</h1>
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <nav aria-label="Ruta" className="flex flex-wrap items-center gap-1.5 text-[13px] text-[#6F7772]">
+            <a href="/admin/pages" className="text-[#0B2D45] hover:underline">Sedes</a>
+            <span className="opacity-50">›</span>
+            <span className="truncate">{isNew ? 'Nueva sede' : page.name || 'Sede'}</span>
+            {!isNew && showSettings && (
+              <>
+                <span className="opacity-50">›</span>
+                <span>Ajustes</span>
+              </>
+            )}
+          </nav>
+          <h1 className="mt-1.5">{isNew ? 'Nueva sede' : page.name || 'Editar sede'}</h1>
           {publicHref && (
-            <a href={publicHref} target="_blank" rel="noopener" className="mt-0.5 inline-block text-[12px] text-[#166B4D] hover:underline">
-              Ver la sede en la web →
+            <a href={publicHref} target="_blank" rel="noopener" className="mt-1 inline-flex min-h-[32px] items-center text-[13px] text-[#0B2D45] hover:underline">
+              Ver la sede en la web ↗
             </a>
           )}
         </div>
-        <div className="flex gap-3">
-          <a href="/admin/pages" className="btn btn-secondary">Cancelar</a>
-          <button onClick={save} disabled={saving} className="btn btn-primary">
-            {saving ? 'Guardando…' : 'Guardar'}
-          </button>
+        <div className="flex flex-wrap gap-2">
+          {showSettings ? (
+            <>
+              <button type="button" onClick={() => (isNew ? router.push('/admin/pages') : setView('cartas'))} className="btn btn-secondary min-h-[40px]">
+                {isNew ? 'Cancelar' : 'Volver a las cartas'}
+              </button>
+              <button onClick={save} disabled={saving} className="btn btn-primary min-h-[40px]">
+                {saving ? 'Guardando…' : 'Guardar cambios'}
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={() => setView('ajustes')} className="btn btn-secondary min-h-[40px]">
+              Datos, diseño y anuncios
+            </button>
+          )}
         </div>
       </div>
 
-      <div className="flex flex-col gap-8 lg:flex-row">
-        {/* Índice de secciones */}
-        <nav className="flex flex-shrink-0 gap-2 overflow-x-auto lg:sticky lg:top-6 lg:w-[180px] lg:flex-col lg:self-start lg:overflow-visible" aria-label="Secciones de la sede">
-          {SECTIONS.filter((s) => !(s.existingOnly && isNew)).map((s) => (
-            <a key={s.id} href={`#${s.id}`} className="whitespace-nowrap rounded-[8px] px-3 py-2 text-[13px] text-[#4F5752] transition-colors hover:bg-white hover:text-[#17201C]">
-              {s.label}
-            </a>
-          ))}
-        </nav>
+      <div>
+        <div className="min-w-0 space-y-14">
+          {/* Cartas de la sede: vista principal */}
+          {!isNew && !showSettings && (
+            <section id="cartas">
+              <SedeMenus pageId={Number(id)} />
+            </section>
+          )}
 
-        <div className="min-w-0 flex-1 space-y-14">
+          {/* Ajustes: anuncios, datos y diseño */}
+          {!isNew && showSettings && (
+            <section id="anuncios" className="max-w-3xl">
+              <SedeAds pageId={Number(id)} />
+            </section>
+          )}
+
           {/* Datos */}
-          <section id="datos" className="scroll-mt-6 space-y-5">
-            <h2 className="text-[17px] font-semibold text-[#17201C]">Datos de la sede</h2>
+          {showSettings && (<>
+          <section id="datos" className="space-y-5">
+            <h2 className="font-serif-display text-[26px] font-semibold leading-tight text-[#0B2D45]">Datos de la sede</h2>
             <div className="max-w-lg space-y-4">
               <div>
                 <label htmlFor="page-name" className="label">Nombre</label>
@@ -139,9 +169,9 @@ export default function PageEditPage() {
           </section>
 
           {/* Diseño */}
-          <section id="diseno" className="scroll-mt-6 space-y-8">
+          <section id="diseno" className="space-y-8">
             <div>
-              <h2 className="text-[17px] font-semibold text-[#17201C]">Diseño</h2>
+              <h2 className="font-serif-display text-[26px] font-semibold leading-tight text-[#0B2D45]">Diseño</h2>
               <p className="mt-0.5 text-[12px] text-[#8D9590]">Lo que cambies aquí se ve en la vista previa y en la página de la sede al guardar.</p>
             </div>
             <div className="max-w-2xl space-y-4">
@@ -158,18 +188,7 @@ export default function PageEditPage() {
               <DesignEditor design={design} onChange={(patch) => setDesign((d) => ({ ...d, ...patch }))} />
             </div>
           </section>
-
-          {/* Cartas y anuncios: solo para sedes existentes */}
-          {!isNew && (
-            <>
-              <section id="cartas" className="scroll-mt-6 max-w-2xl">
-                <SedeMenus pageId={Number(id)} />
-              </section>
-              <section id="anuncios" className="scroll-mt-6 max-w-2xl">
-                <SedeAds pageId={Number(id)} />
-              </section>
-            </>
-          )}
+          </>)}
         </div>
       </div>
     </AdminLayout>

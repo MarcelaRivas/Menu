@@ -129,7 +129,7 @@ export function ProductRowActions({ product, currentCategoryId, onEdit, onChange
       return <p className="px-6 py-2 text-[12px] text-[#8D9590]">No hay otras categorías disponibles</p>;
     }
     return (
-      <div className="max-h-[220px] overflow-y-auto border-y border-[#EFF0EC] bg-[#FAFAF8] py-1">
+      <div className="max-h-[220px] overflow-y-auto border-y border-[#EFF0EC] bg-[#F4F2EC] py-1">
         {groups.map((g) => (
           <div key={g.menu.id}>
             <p className="px-6 pb-1 pt-2 text-[10px] font-medium uppercase tracking-[0.12em] text-[#8D9590]">{g.menu.name}</p>

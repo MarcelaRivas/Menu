@@ -135,7 +135,7 @@ export function CategoryRowActions({ category, currentMenuId, onChanged, onError
             <Chevron open={copying} />
           </button>
           {copying && (
-            <div className="max-h-[200px] overflow-y-auto border-y border-[#EFF0EC] bg-[#FAFAF8] py-1">
+            <div className="max-h-[200px] overflow-y-auto border-y border-[#EFF0EC] bg-[#F4F2EC] py-1">
               {menus === null ? (
                 <p className="px-6 py-2 text-[12px] text-[#8D9590]">Cargando…</p>
               ) : menus.length === 0 ? (

@@ -114,7 +114,7 @@ export function TagInput({ value, onChange, maxLength = 30 }: Props) {
         </svg>
 
         {value.map((t) => (
-          <span key={t.id} className="inline-flex items-center gap-1 rounded-full bg-[#EEF3F1] px-2.5 py-0.5 text-[12px] text-[#17201C]">
+          <span key={t.id} className="inline-flex items-center gap-1 rounded-full bg-[#EDF2F6] px-2.5 py-0.5 text-[12px] text-[#17201C]">
             {t.name}
             <button
               type="button"

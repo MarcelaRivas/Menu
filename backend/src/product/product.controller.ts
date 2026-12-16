@@ -38,12 +38,11 @@ export class ProductController {
   findById(@Param('id') id: string) { return this.service.findById(Number(id)); }
 
   @Post()
-  // La validación de ProductDto (whitelist) corre antes de llegar aquí.
-  create(@Body() data: ProductDto, @Req() req: any) { return this.service.create(data as any, req.user?.id); }
+  create(@Body() data: ProductDto, @Req() req: any) { return this.service.create(data, req.user?.id); }
 
   @Put(':id')
   update(@Param('id') id: string, @Body() data: ProductDto, @Req() req: any) {
-    return this.service.update(Number(id), data as any, req.user?.id);
+    return this.service.update(Number(id), data, req.user?.id);
   }
 
   @Delete(':id')

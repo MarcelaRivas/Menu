@@ -36,7 +36,7 @@ const COLUMNS: { name: string; desc: string; required?: boolean }[] = [
 
 const STATUS_STYLE: Record<RowResult['status'], string> = {
   creado: 'bg-[#E7F3EC] text-[#2F7D5B]',
-  actualizado: 'bg-[#EEF3F1] text-[#166B4D]',
+  actualizado: 'bg-[#EDF2F6] text-[#0B2D45]',
   error: 'bg-[#FDECEA] text-[#B42318]',
 };
 const STATUS_LABEL: Record<RowResult['status'], string> = { creado: 'Creado', actualizado: 'Actualizado', error: 'Error' };
@@ -110,7 +110,7 @@ export default function ImportProductsPage() {
             Sube un archivo .xlsx o .csv con los productos. Las categorías que no existan se crean en la carta indicada.
           </p>
         </div>
-        <a href="/admin/products" className="btn btn-secondary">← Volver a productos</a>
+        <button type="button" onClick={() => (window.history.length > 1 ? window.history.back() : (window.location.href = '/admin/pages'))} className="btn btn-secondary">← Volver</button>
       </div>
 
       <div className="max-w-3xl space-y-6">
@@ -175,14 +175,14 @@ export default function ImportProductsPage() {
                 {report.dryRun ? 'Vista previa (no se ha guardado nada)' : 'Importación terminada'}
               </h2>
               {done && (
-                <a href="/admin/products" className="text-[13px] font-medium text-[#166B4D] hover:underline">Ver productos →</a>
+                <a href="/admin/pages" className="text-[13px] font-medium text-[#0B2D45] hover:underline">Ir a sedes y cartas →</a>
               )}
             </div>
 
             <div className="flex flex-wrap gap-2 text-[12px]">
               <span className="rounded-full bg-[#F2F3F0] px-3 py-1">{report.totals.rows} filas</span>
               <span className="rounded-full bg-[#E7F3EC] px-3 py-1 text-[#2F7D5B]">{report.totals.products} productos nuevos</span>
-              <span className="rounded-full bg-[#EEF3F1] px-3 py-1 text-[#166B4D]">{report.totals.updated} actualizados</span>
+              <span className="rounded-full bg-[#EDF2F6] px-3 py-1 text-[#0B2D45]">{report.totals.updated} actualizados</span>
               <span className="rounded-full bg-[#F2F3F0] px-3 py-1">{report.totals.categories} categorías nuevas</span>
               <span className="rounded-full bg-[#F2F3F0] px-3 py-1">{report.totals.subcategories} subcategorías nuevas</span>
               <span className="rounded-full bg-[#FDECEA] px-3 py-1 text-[#B42318]">{report.totals.errors} errores</span>

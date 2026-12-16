@@ -31,7 +31,7 @@ function HelpTip({ text, label }: { text: string; label: string }) {
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         className={`inline-flex h-3.5 w-3.5 items-center justify-center rounded-full border text-[9px] transition-colors ${
-          open ? 'border-[#0B2E25] bg-[#0B2E25] text-white' : 'border-[#CDD1C9] text-[#8D9590] hover:border-[#8D9590]'
+          open ? 'border-[#0B2D45] bg-[#0B2D45] text-white' : 'border-[#CDD1C9] text-[#8D9590] hover:border-[#8D9590]'
         }`}
       >
         ?
@@ -39,7 +39,7 @@ function HelpTip({ text, label }: { text: string; label: string }) {
       {open && (
         <span
           role="tooltip"
-          className="absolute left-0 top-full z-50 mt-2 w-[240px] rounded-[8px] bg-[#0B2E25] px-3 py-2 text-left text-[12px] font-normal leading-relaxed text-white shadow-[0_8px_20px_rgba(23,32,28,0.18)]"
+          className="absolute left-0 top-full z-50 mt-2 w-[240px] rounded-[8px] bg-[#0B2D45] px-3 py-2 text-left text-[12px] font-normal leading-relaxed text-white shadow-[0_8px_20px_rgba(23,32,28,0.18)]"
         >
           {text}
         </span>
@@ -78,7 +78,7 @@ export function Toggle({
         disabled={disabled}
         onClick={() => onChange?.(!checked)}
         className={`relative h-5 w-9 flex-shrink-0 rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-          checked ? 'bg-[#0B2E25]' : 'bg-[#E3E5DF]'
+          checked ? 'bg-[#0B2D45]' : 'bg-[#E3E5DF]'
         }`}
       >
         <span

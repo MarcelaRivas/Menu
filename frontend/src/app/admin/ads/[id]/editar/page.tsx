@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
+import { syncAdSedes } from '@/lib/ads';
 import { AdminLayout } from '@/components/admin-layout';
 import { AdEditor, type AdSavePayload, type AdValues } from '@/components/ad-editor';
 
@@ -19,6 +20,8 @@ interface AdDetail {
   config: AdValues['config'];
   startsAt: string | null;
   endsAt: string | null;
+  active: boolean;
+  publishedAds: NonNullable<AdValues['publishedAds']>;
 }
 
 export default function EditAdPage() {
@@ -39,34 +42,37 @@ export default function EditAdPage() {
   }, [id]);
 
   async function save(payload: AdSavePayload) {
-    await api.put(`/ads/${id}`, payload);
+    const { sedeIds, ...data } = payload;
+    const prevSecs = ad?.config?.showAfterSeconds ?? 0;
+    await api.put(`/ads/${id}`, data);
+    await syncAdSedes(id, ad?.publishedAds ?? [], sedeIds, data.config.showAfterSeconds ?? 0, prevSecs !== (data.config.showAfterSeconds ?? 0));
     toast.success('Anuncio guardado');
     router.push('/admin/ads');
   }
 
   async function remove() {
-    if (!window.confirm('¿Eliminar este anuncio definitivamente?')) return;
-    try {
-      await api.del(`/ads/${id}`);
-      router.push('/admin/ads');
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo eliminar el anuncio');
-    }
+    // El servidor no permite borrar un anuncio publicado: primero se quita de las sedes.
+    for (const p of ad?.publishedAds ?? []) await api.post(`/ads/${id}/unpublish`, { publishedAdId: p.id });
+    await api.del(`/ads/${id}`);
+    toast.success('Anuncio eliminado');
+    router.push('/admin/ads');
   }
 
   return (
     <AdminLayout active="ads">
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1>Editar anuncio</h1>
-        </div>
-        <a href={`/admin/ads/${id}`} className="btn btn-secondary">Publicar en sedes</a>
-      </div>
       {error && <ErrorAlert message={error} />}
       {loading ? (
         <LoadingState />
       ) : ad ? (
-        <AdEditor initial={ad} onSave={save} onDelete={remove} onCancel={() => router.push('/admin/ads')} />
+        <AdEditor
+          initial={ad}
+          heading="Editar anuncio"
+          crumb={ad.name || 'Sin nombre'}
+          onSave={save}
+          onDelete={remove}
+          onCancel={() => router.push('/admin/ads')}
+          headerExtra={<a href={`/admin/ads/${id}`} className="btn btn-secondary">Orden por sede</a>}
+        />
       ) : null}
     </AdminLayout>
   );

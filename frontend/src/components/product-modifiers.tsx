@@ -127,7 +127,7 @@ export function ProductModifiers({ value, onChange }: Props) {
                 aria-pressed={draft.type === t}
                 className={`rounded-[10px] border p-3 text-left transition-colors ${
                   draft.type === t
-                    ? 'border-[#0B2E25] bg-[#F2F6F4]'
+                    ? 'border-[#0B2D45] bg-[#F1F5F8]'
                     : 'border-[#E3E5DF] bg-white hover:border-[#CDD1C9]'
                 }`}
               >
@@ -250,7 +250,7 @@ export function ProductModifiers({ value, onChange }: Props) {
           <button
             type="button"
             onClick={startCreate}
-            className="rounded-full bg-[#06231C] px-5 py-2 text-[12px] font-medium tracking-wide text-white transition-colors hover:bg-[#0B2E25]"
+            className="rounded-full bg-[#0B2D45] px-5 py-2 text-[12px] font-medium tracking-wide text-white transition-colors hover:bg-[#0B2D45]"
           >
             CREAR
           </button>

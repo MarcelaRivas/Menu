@@ -66,7 +66,7 @@ export default async function RestaurantPage({ params }: { params: Promise<{ res
 
   if (!res.ok) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#FAFAF8] px-6">
+      <div className="min-h-screen flex items-center justify-center bg-[#F4F2EC] px-6">
         <div className="text-center">
           <h1 className="font-serif-display text-[32px] font-medium text-[#17201C] mb-2">Restaurante no encontrado</h1>
           <p className="text-[14px] text-[#8D9590]">Verifica que el enlace sea correcto</p>

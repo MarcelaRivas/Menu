@@ -6,8 +6,8 @@ import { getRestaurant, getUser, type RestaurantInfo, type SessionUser } from '@
 const SECTION_LABELS: Record<string, string> = {
   dashboard: 'Vista general',
   restaurant: 'Restaurante y diseño',
-  pages: 'Restaurantes y sedes',
-  menus: 'Cartas digitales',
+  pages: 'Sedes y cartas',
+  menus: 'Sedes y cartas',
   categories: 'Categorías',
   products: 'Productos',
   ads: 'Anuncios',
@@ -56,7 +56,7 @@ export function Topbar({ active, onMenu }: Props) {
 
       <div className="flex flex-shrink-0 items-center gap-3">
         <div
-          className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E9D9C3] text-[11px] font-medium text-[#06231C]"
+          className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F3E7C6] text-[11px] font-medium text-[#0B2D45]"
           title={user?.name ?? user?.email ?? ''}
           aria-label={`Sesión de ${user?.name ?? 'usuario'}`}
         >

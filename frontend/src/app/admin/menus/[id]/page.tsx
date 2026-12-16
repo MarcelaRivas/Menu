@@ -217,7 +217,7 @@ export default function MenuEditPage() {
                   aria-pressed={selected}
                   onClick={() => setMenu({ ...menu, type: t.key })}
                   className={`flex flex-col items-start gap-2 rounded-[12px] border-2 p-4 text-left transition-colors ${
-                    selected ? 'border-[#0B2E25] bg-[#F2F6F4]' : 'border-[#D9DDD7] bg-white hover:border-[#B5BBB6]'
+                    selected ? 'border-[#0B2D45] bg-[#F1F5F8]' : 'border-[#D9DDD7] bg-white hover:border-[#B5BBB6]'
                   }`}
                 >
                   <span className="text-[#17201C]">{t.icon}</span>
